@@ -1,0 +1,6 @@
+# ローカル画像生成(大きいファイル・生成物は履歴に入れない)
+local_sd/bin/
+local_sd/models/
+local_sd/outputs/
+local_sd/_dl/
+local_sd/prompts/
