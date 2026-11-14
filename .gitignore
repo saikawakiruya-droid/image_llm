@@ -4,3 +4,6 @@ local_sd/models/
 local_sd/outputs/
 local_sd/_dl/
 local_sd/prompts/
+
+# Python のキャッシュ
+__pycache__/
