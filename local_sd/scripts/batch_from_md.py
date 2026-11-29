@@ -4,9 +4,10 @@
 WSL の Ubuntu で実行する想定(stable-diffusion.cpp の Linux CPU 版を使う)。
 
 使い方:
-  python3 scripts/batch_from_md.py <プロンプト.md> [--only 04-m30,04-m35] [--seeds 2] [--dry-run]
+  python3 scripts/batch_from_md.py <プロンプト.md> [--model X.safetensors] [--out outputs/X]
+                                   [--only 04-m30,04-m35] [--seeds 2] [--dry-run]
 
-- 出力: outputs/<ID>.png(--seeds 2 以上なら outputs/<ID>_s<seed>.png)
+- 出力: <out>/<ID>.png(--seeds 2 以上なら <out>/<ID>_s<seed>.png)。<out> の既定は outputs
 - 既にファイルがある枠は飛ばす(やり直す時はファイルを消すか移動する)
 """
 import argparse
@@ -62,6 +63,8 @@ def main():
     ap.add_argument("--cfg", type=float, default=6.0)
     ap.add_argument("--width", type=int, default=768)
     ap.add_argument("--height", type=int, default=1344)
+    ap.add_argument("--model", help="モデルのファイル名(models/ 内)かパス。省略時は SDXL base 1.0")
+    ap.add_argument("--out", default="outputs", help="出力フォルダ(local_sd からの相対パス)。モデルごとに分けると比べやすい")
     ap.add_argument("--dry-run", action="store_true", help="読み取ったプロンプトを表示するだけ")
     args = ap.parse_args()
 
@@ -76,8 +79,16 @@ def main():
             print(f"\n[{i}]\n  + {p}\n  - {n}")
         return
 
-    out_dir = ROOT / "outputs"
-    out_dir.mkdir(exist_ok=True)
+    model = MODEL
+    if args.model:
+        p = Path(args.model)
+        model = p if p.is_absolute() or p.exists() else ROOT / "models" / args.model
+    if not model.exists():
+        sys.exit(f"モデルが見つからない: {model}")
+    print(f"モデル: {model.name}")
+
+    out_dir = ROOT / args.out
+    out_dir.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, LD_LIBRARY_PATH=f"{BIN}:{os.environ.get('LD_LIBRARY_PATH', '')}")
     (BIN / "sd-cli").chmod(0o755)
 
@@ -92,7 +103,7 @@ def main():
             print(f"生成中 {name} ...", flush=True)
             t0 = time.time()
             cmd = [
-                str(BIN / "sd-cli"), "-m", str(MODEL), "--vae", str(VAE),
+                str(BIN / "sd-cli"), "-m", str(model), "--vae", str(VAE),
                 "-p", pos, "-n", neg,
                 "-W", str(args.width), "-H", str(args.height),
                 "--steps", str(args.steps), "--cfg-scale", str(args.cfg),
